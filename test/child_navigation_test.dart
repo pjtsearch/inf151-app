@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inf151_app/app.dart';
 import 'package:inf151_app/models/child.dart';
 import 'package:inf151_app/screens/child_settings_page.dart';
+import 'package:inf151_app/screens/manage_children_page.dart';
 import 'package:inf151_app/services/goal_reminder_service.dart';
 import 'package:inf151_app/widgets/child_id_qr_code.dart';
 
@@ -226,6 +227,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
     expect(find.byType(ChildIdQrCode), findsNothing);
+  });
+
+  testWidgets('edit child shares the selected profile QR code in a sheet', (
+    tester,
+  ) async {
+    const alex = Child(id: 'alex-profile', name: 'Alex');
+    const sam = Child(id: 'sam-profile', name: 'Sam');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ManageChildrenPage(
+          children: const [alex, sam],
+          onSave: (_) async {},
+          onReorder: (_) async {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Sam'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit child'), findsOneWidget);
+    expect(find.byType(ChildIdQrCode), findsNothing);
+
+    final shareButton = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byTooltip('Share QR code'),
+    );
+    await tester.tap(shareButton);
+    await tester.pumpAndSettle();
+
+    final codeInSheet = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(ChildIdQrCode),
+    );
+    expect(tester.widget<ChildIdQrCode>(codeInSheet).childId, sam.id);
+    final sheetSurface = find
+        .ancestor(of: codeInSheet, matching: find.byType(Material))
+        .first;
+    expect(
+      tester.getSize(sheetSurface).width,
+      tester.getSize(find.byType(Scaffold)).width,
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Edit child'), findsOneWidget);
+    expect(find.byType(ChildIdQrCode), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add child'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create a new child'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Share QR code'), findsNothing);
   });
 
   for (final systemBack in [false, true]) {

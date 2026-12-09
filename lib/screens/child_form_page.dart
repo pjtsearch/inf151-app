@@ -139,12 +139,60 @@ class _ChildFormPageState extends State<ChildFormPage> {
     }
   }
 
+  void _showShareSheet(String childId) {
+    showModalBottomSheet<void>(
+      context: context,
+      constraints: const BoxConstraints(minWidth: double.infinity),
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Child QR code',
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Share this QR code to give access to this child.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: ChildIdQrCode(childId: childId),
+              ),
+              const SizedBox(height: 8),
+              SelectableText(childId, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving && !_deleting,
     child: Scaffold(
       appBar: AppBar(
         title: Text(widget.child == null ? 'Add child' : 'Edit child'),
+        actions: [
+          if (widget.child case final child?)
+            IconButton(
+              tooltip: 'Share QR code',
+              icon: const Icon(Icons.share_outlined),
+              onPressed: _saving || _deleting || _pickingPhoto
+                  ? null
+                  : () => _showShareSheet(child.id),
+            ),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -190,28 +238,6 @@ class _ChildFormPageState extends State<ChildFormPage> {
                       ),
                     ),
                   const SizedBox(height: 24),
-                  if (widget.child != null) ...[
-                    const Divider(),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Child QR code',
-                      style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Share this QR code to give access to this child.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    Center(child: ChildIdQrCode(childId: widget.child!.id)),
-                    const SizedBox(height: 8),
-                    SelectableText(
-                      widget.child!.id,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 20),
-                  ],
                   TextFormField(
                     controller: _nameController,
                     enabled: !_saving,

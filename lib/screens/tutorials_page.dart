@@ -31,7 +31,7 @@ const _tutorials = [
     'Tap the children button at the top of the screen.',
     'Tap the “Add child” button.',
     'Tap “Link an existing child”.',
-    'Ask the other parent to go to the children screen, tap the desired child, and show you the QR code.',
+    'Ask the other parent to open the child’s profile and tap “Share QR code”.',
     'Position the QR code in the viewfinder and tap “Scan QR code”.',
   ]),
 ];

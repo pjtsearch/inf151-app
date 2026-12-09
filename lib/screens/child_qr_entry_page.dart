@@ -95,7 +95,7 @@ class _ChildQrEntryPageState extends State<ChildQrEntryPage> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Ask a parent to open your profile and show your QR code.',
+                            'Ask a parent to open your profile and tap “Share QR code”.',
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
