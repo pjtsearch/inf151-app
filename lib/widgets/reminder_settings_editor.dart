@@ -10,12 +10,14 @@ class ReminderSettingsEditor extends StatefulWidget {
     required this.onChanged,
     required this.service,
     this.enabled = true,
+    this.contentPadding = EdgeInsets.zero,
   });
 
   final ReminderSettings value;
   final ValueChanged<ReminderSettings> onChanged;
   final GoalReminderService service;
   final bool enabled;
+  final EdgeInsetsGeometry contentPadding;
 
   @override
   State<ReminderSettingsEditor> createState() => _ReminderSettingsEditorState();
@@ -64,7 +66,7 @@ class _ReminderSettingsEditorState extends State<ReminderSettingsEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SwitchListTile(
-          contentPadding: EdgeInsets.zero,
+          contentPadding: widget.contentPadding,
           title: const Text('Goal reminders'),
           subtitle: Text(
             widget.service.isSupported
@@ -79,7 +81,7 @@ class _ReminderSettingsEditorState extends State<ReminderSettingsEditor> {
         ),
         if (reminder.enabled) ...[
           ListTile(
-            contentPadding: EdgeInsets.zero,
+            contentPadding: widget.contentPadding,
             leading: const Icon(Icons.schedule),
             title: const Text('Reminder time'),
             trailing: Text(time.format(context)),
@@ -100,8 +102,11 @@ class _ReminderSettingsEditorState extends State<ReminderSettingsEditor> {
                     }
                   },
           ),
-          const Text(
-            'This time applies to all goals. Each goal follows its own daily, weekly or monthly schedule.',
+          Padding(
+            padding: widget.contentPadding,
+            child: const Text(
+              'This time applies to all goals. Each goal follows its own daily, weekly or monthly schedule.',
+            ),
           ),
         ],
       ],

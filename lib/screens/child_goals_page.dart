@@ -95,7 +95,6 @@ class _ChildGoalsPageState extends State<ChildGoalsPage>
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => ChildSettingsPage(
-          childName: child.name,
           reminderService: _reminders,
           goals: List.of(_goals),
           child: child,

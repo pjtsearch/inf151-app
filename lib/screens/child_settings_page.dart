@@ -4,19 +4,18 @@ import '../models/child.dart';
 import '../models/goal.dart';
 import '../models/reminder_settings.dart';
 import '../services/goal_reminder_service.dart';
+import '../widgets/child_id_qr_code.dart';
 import '../widgets/reminder_settings_editor.dart';
 
 class ChildSettingsPage extends StatefulWidget {
   const ChildSettingsPage({
     super.key,
-    required this.childName,
     required this.reminderService,
     required this.goals,
     required this.child,
     required this.onSignOut,
   });
 
-  final String childName;
   final GoalReminderService reminderService;
   final List<Goal> goals;
   final Child child;
@@ -84,50 +83,104 @@ class _ChildSettingsPageState extends State<ChildSettingsPage> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Settings')),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                '${widget.childName}’s reminders',
-                style: Theme.of(context).textTheme.headlineSmall,
+  void _showQrCode() {
+    final childId = widget.child.id;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('My QR code')),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Parents can scan this QR code to add you',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ChildIdQrCode(childId: childId, size: 280),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 20),
-              if (_settings case final settings?)
-                ReminderSettingsEditor(
-                  value: settings,
-                  service: widget.reminderService,
-                  enabled: !_loading && !_saving,
-                  onChanged: _save,
-                )
-              else if (_failed)
-                Align(
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const contentPadding = EdgeInsets.symmetric(horizontal: 24);
+    final headingStyle = Theme.of(context).textTheme.headlineSmall;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          children: [
+            Padding(
+              padding: contentPadding,
+              child: Text('Parents', style: headingStyle),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: contentPadding,
+              leading: const Icon(Icons.qr_code_2),
+              title: const Text('Add parent'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _showQrCode,
+            ),
+            const SizedBox(height: 24),
+            Padding(
+              padding: contentPadding,
+              child: Text('Reminders', style: headingStyle),
+            ),
+            const SizedBox(height: 20),
+            if (_settings case final settings?)
+              ReminderSettingsEditor(
+                value: settings,
+                service: widget.reminderService,
+                enabled: !_loading && !_saving,
+                onChanged: _save,
+                contentPadding: contentPadding,
+              )
+            else if (_failed)
+              Padding(
+                padding: contentPadding,
+                child: Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: _load,
                     child: const Text('Could not load reminders. Try again.'),
                   ),
-                )
-              else
-                const Center(child: CircularProgressIndicator()),
-              const SizedBox(height: 32),
-              const Divider(),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
+                ),
+              )
+            else
+              const Center(child: CircularProgressIndicator()),
+            const SizedBox(height: 32),
+            const Padding(padding: contentPadding, child: Divider()),
+            const SizedBox(height: 16),
+            Padding(
+              padding: contentPadding,
+              child: OutlinedButton.icon(
                 onPressed: _saving ? null : _signOut,
                 icon: const Icon(Icons.logout),
                 label: const Text('Sign out'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }

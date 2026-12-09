@@ -11,6 +11,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inf151_app/app.dart';
+import 'package:inf151_app/models/child.dart';
+import 'package:inf151_app/screens/child_settings_page.dart';
+import 'package:inf151_app/services/goal_reminder_service.dart';
+import 'package:inf151_app/widgets/child_id_qr_code.dart';
 
 class _Auth extends FirebaseAuthPlatform {
   UserPlatform? user;
@@ -107,6 +111,49 @@ void main() {
   });
 
   tearDownAll(() => auth.changes.close());
+
+  testWidgets('child settings opens the current child QR code', (tester) async {
+    const child = Child(id: 'alex-profile', name: 'Alex');
+    await auth.signInAnonymously();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChildSettingsPage(
+          reminderService: GoalReminderService(),
+          goals: const [],
+          child: child,
+          onSignOut: auth.signOut,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reminders'), findsOneWidget);
+    final parentsHeading = find.text('Parents');
+    final addParent = find.widgetWithText(ListTile, 'Add parent');
+    expect(
+      tester.getBottomLeft(parentsHeading).dy,
+      lessThan(tester.getTopLeft(addParent).dy),
+    );
+    final pageWidth = tester.getSize(find.byType(Scaffold)).width;
+    expect(tester.getSize(addParent).width, pageWidth);
+    expect(tester.getSize(find.byType(SwitchListTile)).width, pageWidth);
+
+    await tester.tap(addParent);
+    await tester.pumpAndSettle();
+
+    expect(find.text('My QR code'), findsOneWidget);
+    expect(
+      find.text('Parents can scan this QR code to add you'),
+      findsOneWidget,
+    );
+    final qr = tester.widget<ChildIdQrCode>(find.byType(ChildIdQrCode));
+    expect(qr.childId, child.id);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.byType(ChildIdQrCode), findsNothing);
+  });
 
   for (final systemBack in [false, true]) {
     testWidgets(
