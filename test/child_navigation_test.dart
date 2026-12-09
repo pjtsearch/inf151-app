@@ -112,6 +112,79 @@ void main() {
 
   tearDownAll(() => auth.changes.close());
 
+  testWidgets('parent sign-in has a back button and bottom account action', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 520);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const GoalApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I’m a parent'));
+    await tester.pumpAndSettle();
+
+    final header = find.byType(SliverAppBar);
+    expect(
+      (tester.widget<SliverAppBar>(header).title as Text).data,
+      'Parent sign in',
+    );
+    final appBar = find.byType(AppBar);
+    final expandedHeight = tester.getSize(appBar).height;
+    expect(expandedHeight, greaterThan(kToolbarHeight));
+    expect(find.text('Parent account'), findsNothing);
+    expect(find.text('Sign in'), findsOneWidget);
+
+    final createAccount = find.widgetWithText(
+      FilledButton,
+      'Create a parent account',
+    );
+    final bottom = tester.getRect(find.byType(Scaffold)).bottom;
+    expect(
+      tester.getRect(createAccount).bottom,
+      inInclusiveRange(bottom - 24, bottom),
+    );
+
+    await tester.tap(createAccount);
+    await tester.pumpAndSettle();
+    expect(
+      (tester.widget<SliverAppBar>(header).title as Text).data,
+      'Create account',
+    );
+    expect(find.text('Create your parent account'), findsNothing);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -280));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(appBar).height, lessThan(expandedHeight));
+
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(appBar).height, expandedHeight);
+
+    for (final systemBack in [false, true]) {
+      await tester.tap(createAccount);
+      await tester.pumpAndSettle();
+
+      if (systemBack) {
+        await tester.binding.handlePopRoute();
+      } else {
+        await tester.tap(find.byType(BackButton));
+      }
+      await tester.pumpAndSettle();
+
+      expect(
+        (tester.widget<SliverAppBar>(header).title as Text).data,
+        'Parent sign in',
+      );
+      expect(createAccount, findsOneWidget);
+    }
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to GoalPunch'), findsOneWidget);
+  });
+
   testWidgets('child settings opens the current child QR code', (tester) async {
     const child = Child(id: 'alex-profile', name: 'Alex');
     await auth.signInAnonymously();
@@ -163,7 +236,14 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('I’m a child'));
         await tester.pumpAndSettle();
-        expect(find.text('Connect to your goals'), findsOneWidget);
+        final header = tester.widget<SliverAppBar>(find.byType(SliverAppBar));
+        expect((header.title as Text).data, 'Child sign in');
+        expect(
+          tester.getSize(find.byType(AppBar)).height,
+          greaterThan(kToolbarHeight),
+        );
+        expect(find.text('Scan QR code'), findsOneWidget);
+        expect(find.text('Parent sign-in'), findsNothing);
 
         if (systemBack) {
           await tester.binding.handlePopRoute();

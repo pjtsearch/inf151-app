@@ -13,6 +13,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   static Future<void>? _googleInitialization;
   final _formKey = GlobalKey<FormState>();
+  final _scrollController = ScrollController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirmPassword = TextEditingController();
@@ -24,6 +25,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _email.dispose();
     _password.dispose();
     _confirmPassword.dispose();
@@ -126,141 +128,162 @@ class _LoginPageState extends State<LoginPage> {
     if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  void _toggleMode() => setState(() {
-    _creatingAccount = !_creatingAccount;
-    _error = null;
-  });
+  void _toggleMode() {
+    setState(() {
+      _creatingAccount = !_creatingAccount;
+      _error = null;
+    });
+    _scrollController.jumpTo(0);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final textTheme = theme.textTheme;
+    const contentConstraints = BoxConstraints(maxWidth: 440);
 
-    return Scaffold(
+    final page = Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-              children: [
-                Text(
-                  _creatingAccount ? 'Create account' : 'Sign in',
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _creatingAccount ? 'Create your parent account' : 'Parent account',
-                  style: textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
-                ),
-                const SizedBox(height: 24),
-                Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_creatingAccount) ...[
-                        _label('Name'),
-                        TextFormField(
-                          controller: _name,
-                          textCapitalization: TextCapitalization.words,
-                          textInputAction: TextInputAction.next,
-                          decoration: _decoration('Your name'),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      _label('Email'),
-                      TextFormField(
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.email],
-                        decoration: _decoration('you@example.com'),
-                        validator: (value) {
-                          final email = value?.trim() ?? '';
-                          if (email.isEmpty || !email.contains('@')) return 'Enter a valid email address.';
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      _label('Password'),
-                      TextFormField(
-                        controller: _password,
-                        obscureText: _obscurePassword,
-                        textInputAction: _creatingAccount ? TextInputAction.next : TextInputAction.done,
-                        autofillHints: [_creatingAccount ? AutofillHints.newPassword : AutofillHints.password],
-                        decoration: _decoration('Password').copyWith(
-                          suffixIcon: IconButton(
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                            icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+        top: false,
+        child: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            SliverAppBar.large(
+              title: Text(_creatingAccount ? 'Create account' : 'Parent sign in'),
+              pinned: true,
+            ),
+            SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: contentConstraints,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_creatingAccount) ...[
+                            _label('Name'),
+                            TextFormField(
+                              controller: _name,
+                              textCapitalization: TextCapitalization.words,
+                              textInputAction: TextInputAction.next,
+                              decoration: _decoration('Your name'),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          _label('Email'),
+                          TextFormField(
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.email],
+                            decoration: _decoration('you@example.com'),
+                            validator: (value) {
+                              final email = value?.trim() ?? '';
+                              if (email.isEmpty || !email.contains('@')) return 'Enter a valid email address.';
+                              return null;
+                            },
                           ),
-                        ),
-                        validator: (value) {
-                          final password = value ?? '';
-                          if (password.isEmpty) return 'Enter your password.';
-                          if (_creatingAccount && password.length < 6) return 'Use at least 6 characters.';
-                          return null;
-                        },
+                          const SizedBox(height: 16),
+                          _label('Password'),
+                          TextFormField(
+                            controller: _password,
+                            obscureText: _obscurePassword,
+                            textInputAction: _creatingAccount ? TextInputAction.next : TextInputAction.done,
+                            autofillHints: [_creatingAccount ? AutofillHints.newPassword : AutofillHints.password],
+                            decoration: _decoration('Password').copyWith(
+                              suffixIcon: IconButton(
+                                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                              ),
+                            ),
+                            validator: (value) {
+                              final password = value ?? '';
+                              if (password.isEmpty) return 'Enter your password.';
+                              if (_creatingAccount && password.length < 6) return 'Use at least 6 characters.';
+                              return null;
+                            },
+                          ),
+                          if (_creatingAccount) ...[
+                            const SizedBox(height: 16),
+                            _label('Confirm password'),
+                            TextFormField(
+                              controller: _confirmPassword,
+                              obscureText: true,
+                              textInputAction: TextInputAction.done,
+                              decoration: _decoration('Confirm password'),
+                              validator: (value) => value != _password.text ? 'Passwords do not match.' : null,
+                            ),
+                          ] else ...[
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(onPressed: _busy ? null : _resetPassword, child: const Text('Forgot password?')),
+                            ),
+                          ],
+                          if (_error != null) ...[
+                            const SizedBox(height: 8),
+                            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                          ],
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            height: 50,
+                            child: FilledButton(
+                              onPressed: _busy ? null : _submitEmail,
+                              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                              child: _busy ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(_creatingAccount ? 'Create account' : 'Sign in'),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 50,
+                            child: OutlinedButton.icon(
+                              onPressed: _busy ? null : _signInWithGoogle,
+                              icon: const Icon(Icons.g_mobiledata, size: 28),
+                              label: const Text('Continue with Google'),
+                              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                            ),
+                          ),
+                        ],
                       ),
-                      if (_creatingAccount) ...[
-                        const SizedBox(height: 16),
-                        _label('Confirm password'),
-                        TextFormField(
-                          controller: _confirmPassword,
-                          obscureText: true,
-                          textInputAction: TextInputAction.done,
-                          decoration: _decoration('Confirm password'),
-                          validator: (value) => value != _password.text ? 'Passwords do not match.' : null,
-                        ),
-                      ] else ...[
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(onPressed: _busy ? null : _resetPassword, child: const Text('Forgot password?')),
-                        ),
-                      ],
-                      if (_error != null) ...[
-                        const SizedBox(height: 8),
-                        Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                      ],
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: 50,
-                        child: FilledButton(
-                          onPressed: _busy ? null : _submitEmail,
-                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                          child: _busy ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(_creatingAccount ? 'Create account' : 'Sign in'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 50,
-                        child: OutlinedButton.icon(
-                          onPressed: _busy ? null : _signInWithGoogle,
-                          icon: const Icon(Icons.g_mobiledata, size: 28),
-                          label: const Text('Continue with Google'),
-                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 50,
-                        child: FilledButton(
-                          onPressed: _busy ? null : _toggleMode,
-                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                          child: Text(_creatingAccount ? 'I already have an account' : 'Create a parent account'),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: contentConstraints,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              child: SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: FilledButton(
+                  onPressed: _busy ? null : _toggleMode,
+                  child: Text(
+                    _creatingAccount
+                        ? 'I already have an account'
+                        : 'Create a parent account',
+                  ),
+                ),
+              ),
             ),
           ),
         ),
       ),
+    );
+
+    return PopScope<void>(
+      canPop: !_creatingAccount,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _creatingAccount) _toggleMode();
+      },
+      child: page,
     );
   }
 
